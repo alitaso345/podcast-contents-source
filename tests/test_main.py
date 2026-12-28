@@ -114,6 +114,29 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("一つめ。\n    ヨミ", words)
 
+    def hear(self, *heard):
+        """聞こえた言葉は、そのまま読みとして比べる。"""
+        self.engine.reading = lambda text, voice: {"第1回です。": "ダイイッカイデス", "一つめ。": "ヒトツメ"}.get(text, text)
+        with mock.patch("podcast.__main__.transcribe", return_value=list(heard)) as transcribe:
+            result = self.run_command("hear", "1")
+        return *result, transcribe
+
+    def test_hear_shows_what_sounds_different(self):
+        self.run_command("audio")
+        code, words, transcribe = self.hear((0.0, "ダイイッカイデス"), (65.2, "フタツメ"))
+        self.assertEqual(code, 0)
+        self.assertEqual(words, "第1回: 原稿と83.3%合っています\n  1:05 「ヒト」が「フタ」に聞こえます: 一つめ。\n")
+        transcribe.assert_called_once_with(self.root / "public/audio/01.mp3")
+
+    def test_hear_refuses_old_audio(self):
+        """直す前の音声と比べても、意味がない。"""
+        self.run_command("audio")
+        self.write(1, "一つめを直した。")
+        code, words, transcribe = self.hear()
+        self.assertEqual(code, 1)
+        self.assertIn("第1回", words)
+        transcribe.assert_not_called()
+
     def test_unknown_command_shows_the_usage(self):
         code, words = self.run_command("nani")
         self.assertEqual(code, 2)

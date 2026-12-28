@@ -5,12 +5,14 @@ python3 -m podcast pending       音声を作る必要がある回の番号を�
 python3 -m podcast audio [番号…]  足りない音声を作る (AivisSpeechを動かしておく)
 python3 -m podcast feed          public/feed.xml を書く
 python3 -m podcast read 番号      1文ずつ、どう読むかを出す (AivisSpeechを動かしておく)
+python3 -m podcast hear 番号      音声を文字に起こし、原稿と違って聞こえる所を出す (AivisSpeechとfaster-whisper)
 """
 
 import sys
 from pathlib import Path
 
 from podcast.feed import Show, build_feed, read_show
+from podcast.hear import HearError, differences, transcribe
 from podcast.script import Episode, ScriptError, read_episodes
 from podcast.sound import MINIMUM, SoundError, fingerprint, make_audio, read_audio, sentences
 from podcast.voice import Engine, EngineError, Word, read_words
@@ -72,10 +74,31 @@ def read(project: Project, engine: Engine, numbers: list[int]) -> None:
                         print(f"{sentence}\n    {engine.reading(sentence, project.show.voices[line.speaker])}")
 
 
+def hear(project: Project, engine: Engine, numbers: list[int]) -> None:
+    engine.prepare(project.show.voices.values())
+    engine.learn(project.words)
+    old = {episode.number for episode in project.pending()}
+    for episode in project.episodes:
+        if episode.number not in numbers:
+            continue
+        if episode.number in old:
+            raise SoundError(f"第{episode.number}回の音声がないか、原稿と合っていません")
+        voices = project.show.voices
+        lines = [line for section in episode.sections for line in section.lines]
+        script = [(sentence, engine.reading(sentence, voices[line.speaker])) for line in lines for sentence in sentences(line.text)]
+        # 聞こえた言葉も同じエンジンで読みに直すと、漢字とかなの違いが消える
+        voice = next(iter(voices.values()))
+        heard = [(second, engine.reading(text, voice)) for second, text in transcribe(project.sounds / f"{episode.number:02}.mp3")]
+        same, found = differences(script, heard)
+        print(f"第{episode.number}回: 原稿と{same:.1%}合っています")
+        for place in found:
+            print(f"  {int(place.second) // 60}:{int(place.second) % 60:02} 「{place.written}」が「{place.heard}」に聞こえます: {place.sentence}", flush=True)
+
+
 def main(arguments: list[str], root: Path, engine: Engine) -> int:
     match arguments:
         case ["check" | "pending" | "feed"]: numbers = []
-        case ["audio", *rest] | ["read", *rest] if all(number.isdecimal() for number in rest): numbers = [int(number) for number in rest]
+        case ["audio" | "read" | "hear", *rest] if all(number.isdecimal() for number in rest): numbers = [int(number) for number in rest]
         case _:
             print(__doc__, file=sys.stderr)
             return 2
@@ -87,7 +110,8 @@ def main(arguments: list[str], root: Path, engine: Engine) -> int:
             case "audio": audio(project, engine, numbers)
             case "feed": feed(project)
             case "read": read(project, engine, numbers)
-    except (ScriptError, SoundError, EngineError) as error:
+            case "hear": hear(project, engine, numbers)
+    except (ScriptError, SoundError, EngineError, HearError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

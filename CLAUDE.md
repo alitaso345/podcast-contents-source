@@ -19,6 +19,8 @@
 1. `python3 -m podcast check`
 2. 原稿を、書いた者とは別の担当が、出典と1つずつ突き合わせる。
 3. `python3 -m podcast read 番号`で、1文ずつ読みを見る。間違いは`words.tsv`で直す。
-4. `python3 -m unittest`
+4. `python3 -m podcast audio 番号`で音声を作り、`python3 -m podcast hear 番号`で、文字に起こしたものと原稿を突き合わせる。
+   第9回で、そうしていると話しているので、省かない。違って聞こえる言葉は、`words.tsv`で読みを変えるか、言い回しを変える。
+5. `python3 -m unittest`
 
 `main`に入れると、すぐに配信される。このリポジトリは公開なので、鍵、人の名前、メールアドレスを入れない。

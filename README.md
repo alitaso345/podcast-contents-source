@@ -28,7 +28,11 @@ python3 -m podcast check         # 原稿の書き方を調べる
 docker run -d -p 127.0.0.1:10101:10101 ghcr.io/aivis-project/aivisspeech-engine:cpu-latest
 python3 -m podcast read 3        # 第3回を、1文ずつどう読むか
 python3 -m podcast audio 3       # 第3回の音声を作る
+pip install faster-whisper
+python3 -m podcast hear 3        # 音声を文字に起こし、原稿と違って聞こえる所を出す
 ```
+
+手元で作った音声も一緒に入れると、配信のときに作り直しません。
 
 読み間違いは、[`words.tsv`](words.tsv)に読みを書いて直します。声と番組の説明は、[`show.toml`](show.toml)にあります。
 
