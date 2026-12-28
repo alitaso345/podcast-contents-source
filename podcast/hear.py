@@ -1,6 +1,8 @@
 """できあがった音声を文字に起こし、原稿と違って聞こえる所を見つける。"""
 
 import re
+import subprocess
+from array import array
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -11,6 +13,8 @@ NEAR = 2
 SMALL = 2
 # 聞き取りに使うモデル。初めて使うときに、約1.6GBを取ってくる
 MODEL = "large-v3-turbo"
+# モデルが受け取る、1秒あたりの数
+HEARING_RATE = 16000
 
 
 class HearError(Exception):
@@ -53,12 +57,23 @@ def differences(script: list[tuple[str, str]], heard: list[tuple[float, str]]) -
 def transcribe(path: Path) -> list[tuple[float, str]]:
     """音声を文字に起こす。始まりの秒と、聞こえた言葉。"""
     try:
+        import numpy
         from faster_whisper import WhisperModel
     except ImportError as error:
         raise HearError("文字に起こすには、faster-whisperが要ります。pip install faster-whisper で入れてください") from error
+    sound = numpy.frombuffer(samples(path), numpy.float32)
     model = WhisperModel(MODEL, compute_type="int8")
-    pieces, _ = model.transcribe(str(path), language="ja", beam_size=2, condition_on_previous_text=False)
+    pieces, _ = model.transcribe(sound, language="ja", beam_size=2, condition_on_previous_text=False)
     return [(piece.start, piece.text) for piece in pieces]
+
+
+def samples(path: Path) -> array:
+    """音声を、モデルが受け取る数の並びにする。faster-whisperに読ませると、一緒に入る部品の版が合わずに止まることがある。"""
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(HEARING_RATE), "pipe:"], capture_output=True)
+    if result.returncode:
+        raise HearError(f"{path.name}を読めません。{result.stderr.decode().strip()}")
+    return array("f", result.stdout)
 
 
 def _spread(rows: list[tuple]) -> tuple[list, str]:

@@ -1,6 +1,9 @@
+import subprocess
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from podcast.hear import Difference, differences
+from podcast.hear import Difference, HearError, differences, samples
 
 
 class DifferencesTest(unittest.TestCase):
@@ -33,3 +36,20 @@ class DifferencesTest(unittest.TestCase):
 
     def test_nothing_heard(self):
         self.assertEqual(differences([("一つめ。", "ヒトツメ'")], []), (0.0, [Difference(0.0, "一つめ。", "ヒトツメ", "")]))
+
+
+class SamplesTest(unittest.TestCase):
+    def test_mp3_becomes_16000_numbers_a_second(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "01.mp3"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=2:sample_rate=44100", str(path)], check=True)
+            numbers = samples(path)
+        self.assertAlmostEqual(len(numbers) / 16000, 2, delta=0.1)
+        self.assertAlmostEqual(max(numbers), 1 / 8, delta=0.02)
+
+    def test_unreadable_audio_is_reported_by_name(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "03.mp3"
+            path.write_text("音声ではない")
+            with self.assertRaisesRegex(HearError, "03.mp3"):
+                samples(path)
