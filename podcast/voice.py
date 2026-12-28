@@ -21,7 +21,7 @@ class EngineError(Exception):
 
 @dataclass(frozen=True)
 class Voice:
-    """`model`はAivisHubのモデルの番号。`style`は、その中の話し方の番号。"""
+    """`model`はAivisHubのモデルの番号。`style`は、その中の話し方の番号。`volume`は、もう一方の声とのつり合い。"""
     credit: str
     model: str
     style: int
@@ -105,7 +105,7 @@ class Engine:
         file = self._cache and self._cache / f"{self._key(text, voice)}.pcm"
         if file and file.exists():
             return file.read_bytes()
-        query = self._query(text, voice) | {"speedScale": voice.speed, "volumeScale": voice.volume, "outputSamplingRate": RATE}
+        query = self._query(text, voice) | {"speedScale": voice.speed, "outputSamplingRate": RATE}
         with wave.open(io.BytesIO(self._call("POST", "/synthesis", {"speaker": voice.style}, query))) as sound:
             if (sound.getframerate(), sound.getnchannels(), sound.getsampwidth()) != (RATE, 1, 2):
                 raise EngineError("音の形式が、いつもと違います")

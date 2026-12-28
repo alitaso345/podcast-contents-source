@@ -5,8 +5,11 @@ import json
 import os
 import re
 import subprocess
+from array import array
 from dataclasses import asdict, astuple, dataclass
+from operator import mul
 from pathlib import Path
+from statistics import fmean
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
@@ -20,8 +23,12 @@ if TYPE_CHECKING:
 MINIMUM = 300.0
 # 文の間、話し手が変わる間、節の前、鈴の音のあとの秒数。声の前後にも、0.1秒ずつ間がある。
 SENTENCE, TURN, SECTION, BELL = 0.2, 0.3, 0.7, 0.25
+# 1文ずつそろえる大きさ (最大を1とする)。あとで全体を上げるので、余裕を持たせる
+LEVEL = 0.1
 # 左右のスピーカーから同じ音を出したときの大きさ。ポッドキャストで広く使われている値
 LOUDNESS = -16.0
+# 声より低い所には雑音しかない
+NO_RUMBLE = "highpass=f=80"
 
 
 class SoundError(Exception):
@@ -46,6 +53,18 @@ def sentences(text: str) -> list[str]:
             found.append(text[start:place].strip())
             start = place
     return [sentence for sentence in [*found, text[start:].strip()] if sentence]
+
+
+def even(pcm: bytes, volume: float) -> bytes:
+    """声の出ている所の大きさを、どの文でも同じにする。エンジンは、短い返事ほど大きく返す。"""
+    samples, step = array("h", pcm), RATE // 50
+    parts = (samples[place:place + step] for place in range(0, len(samples), step))
+    powers = [sum(map(mul, part, part)) / len(part) for part in parts]
+    spoken = [power for power in powers if power > max(powers) / 100]
+    if not spoken:
+        return pcm
+    scale = min(LEVEL * volume * 32768 / fmean(spoken) ** 0.5, 32767 / max(map(abs, samples)))
+    return array("h", (int(sample * scale) for sample in samples)).tobytes()
 
 
 def fingerprint(episode: Episode, show: "Show", words: list[Word]) -> str:
@@ -92,10 +111,11 @@ def _perform(episode: Episode, show: "Show", engine: Engine) -> tuple[bytes, tup
         starts.append(round(len(sound) / 2 / RATE, 3))
         sound += (DIVIDER if index else OPENING) + _silence(BELL)
         for turn, line in enumerate(section.lines):
+            voice = show.voices[line.speaker]
             for place, sentence in enumerate(sentences(line.text)):
                 if turn or place:
                     sound += _silence(SENTENCE if place else TURN)
-                sound += engine.say(sentence, show.voices[line.speaker])
+                sound += even(engine.say(sentence, voice), voice.volume)
     return bytes(sound + _silence(SECTION) + ENDING), tuple(starts)
 
 
@@ -104,11 +124,11 @@ def _silence(seconds: float) -> bytes:
 
 
 def _encode(pcm: bytes, path: Path, episode: Episode, show: "Show") -> None:
-    measured = _ffmpeg(pcm, "-af", "ebur128=dualmono=true", "-f", "null", "-")
+    measured = _ffmpeg(pcm, "-af", f"{NO_RUMBLE},ebur128=dualmono=true", "-f", "null", "-")
     gain = LOUDNESS - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", measured)[-1])
     credit = "、".join(voice.credit for voice in show.voices.values())
     _ffmpeg(
-        pcm, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false",
+        pcm, "-af", f"{NO_RUMBLE},volume={gain:.2f}dB,alimiter=limit=0.84:level=false",
         "-c:a", "libmp3lame", "-b:a", "96k", "-ar", str(RATE), "-ac", "1",
         "-metadata", f"title=第{episode.number}回 {episode.title}", "-metadata", f"album={show.title}", "-metadata", f"artist={show.title}",
         "-metadata", f"track={episode.number}", "-metadata", f"comment={credit}", "-id3v2_version", "3", str(path))

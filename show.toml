@@ -2,7 +2,7 @@ title = "AIと組む"
 description = """
 AIを使ったエンジニアリングを、仕組みから学ぶ番組です。\
 AIエージェントを使って開発している人に向けて、操作の手順ではなく「なぜそうなるのか」を、解説役と聞き役の対話で話します。
-Claude AcademyとClaude Codeのドキュメントをもとに、原稿はAIが書き、合成音声が読み上げています。\
+Anthropicが公開している講座、説明書、技術ブログをもとに、原稿はAIが書き、合成音声が読み上げています。\
 Anthropicとは関係のない、非公式の学習番組です。"""
 language = "ja"
 category = "Technology"
@@ -26,4 +26,4 @@ credit = "AivisSpeech:まお"
 model = "a59cb814-0083-4369-8542-f51a29e72af7"
 style = 888753763
 speed = 1.0
-volume = 1.0
+volume = 0.88

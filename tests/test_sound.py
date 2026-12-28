@@ -1,17 +1,20 @@
+import cmath
 import dataclasses
 import json
 import math
-import struct
+import subprocess
 import threading
 import unittest
+from array import array
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from operator import add
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from podcast.feed import read_show
 from podcast.script import JAPAN, Episode, Line, Section, Source
-from podcast.sound import RATE, SoundError, fingerprint, make_audio, read_audio, sentences
+from podcast.sound import LEVEL, RATE, SoundError, even, fingerprint, make_audio, read_audio, sentences
 from podcast.voice import Engine, EngineError, Voice, Word, read_words
 
 SHOW = read_show(Path(__file__).parent.parent / "show.toml")
@@ -26,17 +29,28 @@ EPISODE = Episode(
 WORDS = [Word("CLAUDE.md", "クロードエムディー", 7), Word("MCP", "エムシーピー", 5)]
 
 
+def tone(seconds: float, level: float, pitch: float = 440) -> bytes:
+    """- Parameter level: 山の高さ (0〜1)"""
+    return array("h", (int(32767 * level * math.sin(i * pitch * 2 * math.pi / RATE)) for i in range(int(seconds * RATE)))).tobytes()
+
+
 class Tone:
-    """声のかわりに、1文につき決まった長さの音を返す。"""
-    def __init__(self, seconds=1.0, fails_at=None):
-        self.seconds, self.fails_at, self.said = seconds, fails_at, []
+    """声のかわりに、1文につき決まった長さの音を返す。大きさは、1文ごとに変わる。`hum`は、声の下に混ざる低い雑音の大きさ。"""
+    def __init__(self, seconds=1.0, fails_at=None, hum=0.0):
+        self.seconds, self.fails_at, self.hum, self.said = seconds, fails_at, hum, []
 
     def say(self, text: str, voice: Voice) -> bytes:
         self.said.append((text, voice))
         if len(self.said) == self.fails_at:
             raise EngineError("止まった")
-        count = int(self.seconds * RATE)
-        return struct.pack(f"<{count}h", *(int(8000 * math.sin(i * 440 * 2 * math.pi / RATE)) for i in range(count)))
+        spoken, hum = (array("h", tone(self.seconds, *sound)) for sound in ((0.1 + 0.2 * (len(self.said) % 2), 440), (self.hum, 25)))
+        return array("h", map(add, spoken, hum)).tobytes()
+
+
+def strength(pcm: bytes, pitch: float) -> float:
+    """その高さの音が、どれだけ入っているか。"""
+    turn = 2 * math.pi * pitch / RATE
+    return abs(sum(value * cmath.exp(-1j * turn * i) for i, value in enumerate(array("h", pcm))))
 
 
 def frames(mp3: bytes) -> list[bytes]:
@@ -62,6 +76,34 @@ class SentencesTest(unittest.TestCase):
 
     def test_text_without_an_ending_is_one_sentence(self):
         self.assertEqual(sentences("つまり、道具"), ["つまり、道具"])
+
+
+def loudness(pcm: bytes) -> float:
+    values = array("h", pcm)
+    return math.sqrt(sum(value * value for value in values) / len(values)) / 32768
+
+
+class EvenTest(unittest.TestCase):
+    """エンジンは、どの文も一番大きい所をそろえて返す。そのままだと、「え？」のような短い返事ほど大きく聞こえる。"""
+
+    def test_loud_and_quiet_sentences_become_the_same(self):
+        for level in (0.1, 0.3, 1.0):
+            self.assertAlmostEqual(loudness(even(tone(0.5, level), 1.0)), LEVEL, delta=0.002)
+
+    def test_pauses_inside_a_sentence_do_not_make_it_louder(self):
+        spoken = tone(0.5, 0.5)
+        paused = even(spoken + bytes(len(spoken)) + spoken, 1.0)
+        self.assertAlmostEqual(loudness(paused[:len(spoken)]), LEVEL, delta=0.002)
+
+    def test_volume_changes_one_voice(self):
+        self.assertAlmostEqual(loudness(even(tone(0.5, 0.5), 0.5)), LEVEL / 2, delta=0.002)
+
+    def test_peaks_are_never_cut(self):
+        click = tone(0.02, 1.0) + tone(1.0, 0.02)
+        self.assertLessEqual(max(map(abs, array("h", even(click, 1.0)))), 32767)
+
+    def test_silence_stays_silent(self):
+        self.assertEqual(even(bytes(RATE), 1.0), bytes(RATE))
 
 
 class FingerprintTest(unittest.TestCase):
@@ -96,6 +138,11 @@ class MakeAudioTest(unittest.TestCase):
     def make(self, engine, minimum=0.0):
         return make_audio(EPISODE, SHOW, WORDS, engine, self.folder, minimum=minimum)
 
+    def listen(self, start, seconds):
+        """できたMP3の、その場所の音。"""
+        decode = ["ffmpeg", "-v", "error", "-i", str(self.folder / "03.mp3"), "-ss", str(start), "-t", str(seconds), "-f", "s16le", "pipe:"]
+        return subprocess.run(decode, capture_output=True, check=True).stdout
+
     def test_each_speaker_uses_their_voice_one_sentence_at_a_time(self):
         engine = Tone()
         self.make(engine)
@@ -125,6 +172,17 @@ class MakeAudioTest(unittest.TestCase):
         self.assertEqual({(head[0], head[1], head[2] & 0xFC) for head in heads}, {(0xFF, 0xFB, 0x70)})
         self.assertNotIn(b"Xing", mp3[:4096])
         self.assertAlmostEqual(len(heads) * 1152 / RATE, audio.seconds, delta=0.15)
+
+    def test_low_rumble_is_removed(self):
+        """声のモデルによっては、間のところに「ゴー」という低い音が残る。"""
+        self.make(Tone(hum=0.25))
+        pcm = self.listen(2.6, 0.8)
+        self.assertLess(strength(pcm, 25), strength(pcm, 440) / 5)
+
+    def test_sentences_are_equally_loud_in_the_file(self):
+        self.make(Tone())
+        first, second = (loudness(self.listen(start, 0.8)) for start in (2.6, 3.8))
+        self.assertAlmostEqual(first / second, 1, delta=0.05)
 
     def test_credit_is_written_in_the_file(self):
         self.make(Tone())

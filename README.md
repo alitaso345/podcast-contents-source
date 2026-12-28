@@ -32,6 +32,8 @@ python3 -m podcast audio 3       # 第3回の音声を作る
 
 読み間違いは、[`words.tsv`](words.tsv)に読みを書いて直します。声と番組の説明は、[`show.toml`](show.toml)にあります。
 
+表紙のもとの絵は、[`cover.svg`](cover.svg)です。
+
 ## 声
 
 [AivisSpeech](https://aivis-project.com)で作っています。声のモデルは[AivisHub](https://hub.aivis-project.com)で公開されているもので、[ACML 1.0](https://github.com/Aivis-Project/ACML)の条件に従って使っています。
