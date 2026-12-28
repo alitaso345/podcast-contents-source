@@ -55,11 +55,15 @@ def read_episodes(folder: Path, speakers: Collection[str]) -> list[Episode]:
 
 
 def read_episode(path: Path, speakers: Collection[str]) -> Episode:
-    paragraphs = [(number, text.strip()) for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if text.strip()]
+    script = path.read_text(encoding="utf-8")
 
     def error(number: int, message: str) -> ScriptError:
         return ScriptError(f"{path.name}:{number}: {message}")
 
+    # XMLに書けない文字。1つ入るだけで、RSSの全体が読めなくなる
+    if hidden := re.search(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]", script):
+        raise error(script.count("\n", 0, hidden.start()) + 1, "見えない制御文字が入っています。消してください")
+    paragraphs = [(number, text.strip()) for number, text in enumerate(script.splitlines(), 1) if text.strip()]
     if len(paragraphs) < 2:
         raise error(1, "題名と公開の日時がありません")
     (title_at, title_line), (date_at, date_line), *rest = paragraphs

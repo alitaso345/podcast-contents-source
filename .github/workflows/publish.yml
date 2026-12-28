@@ -27,7 +27,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}feed.xml
     steps:
+      # 続けて入れたとき、前の回で残した音声も受け取れるように、いちばん新しい main から始める
       - uses: actions/checkout@v7
+        with:
+          ref: main
 
       - name: 仕組みと原稿を確かめる
         run: |
@@ -45,6 +48,10 @@ jobs:
           timeout 900 sh -c 'until curl -sf http://127.0.0.1:10101/version; do sleep 3; done' || { docker logs engine; exit 1; }
           python3 -m podcast audio
 
+      # 音声を残すときに、次の原稿が混ざることがあるので、その前に書く
+      - name: RSSを書く
+        run: python3 -m podcast feed
+
       - name: 作った音声をリポジトリに残す
         if: env.PENDING != ''
         run: |
@@ -54,9 +61,6 @@ jobs:
           git commit -m "音声を作る: 第${PENDING// /回、第}回"
           git pull --rebase
           git push
-
-      - name: RSSを書く
-        run: python3 -m podcast feed
 
       - uses: actions/upload-pages-artifact@v5
         with:

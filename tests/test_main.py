@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from podcast.__main__ import main
+from podcast.feed import read_show
 from tests.test_sound import Tone
 
 ROOT = Path(__file__).parent.parent
@@ -75,12 +76,19 @@ class MainTest(unittest.TestCase):
 
     def test_engine_is_ready_before_the_first_word(self):
         self.run_command("audio")
-        self.assertEqual(len(self.engine.voices), 2)
+        self.assertEqual(self.engine.voices, list(read_show(ROOT / "show.toml").voices.values()))
         self.assertEqual([word.surface for word in self.engine.words], ["CLAUDE.md"])
 
     def test_missing_mp3_is_pending(self):
         self.run_command("audio")
         (self.root / "public/audio/01.mp3").unlink()
+        self.assertEqual(self.run_command("pending"), (0, "1\n"))
+
+    def test_mp3_that_does_not_match_its_record_is_pending(self):
+        """片方だけを入れたときなど。そのままだと、目次の時刻が合わない。"""
+        self.run_command("audio")
+        mp3 = self.root / "public/audio/01.mp3"
+        mp3.write_bytes(mp3.read_bytes()[:-1000])
         self.assertEqual(self.run_command("pending"), (0, "1\n"))
 
     def test_feed_is_written(self):

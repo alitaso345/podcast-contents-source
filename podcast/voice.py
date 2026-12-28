@@ -112,7 +112,10 @@ class Engine:
             pcm = sound.readframes(sound.getnframes())
         if file:
             file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(pcm)
+            # 途中で止まっても、切れた音を次に使わないように、書き終えてから名前を付ける
+            part = file.with_suffix(".part")
+            part.write_bytes(pcm)
+            part.replace(file)
         return pcm
 
     def _key(self, text: str, voice: Voice) -> str:

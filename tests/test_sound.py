@@ -1,10 +1,14 @@
 import cmath
 import dataclasses
+import io
 import json
 import math
+import re
+import resource
 import subprocess
 import threading
 import unittest
+import wave
 from array import array
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -125,8 +129,12 @@ class FingerprintTest(unittest.TestCase):
         self.assertNotEqual(fingerprint(EPISODE, SHOW, [Word("CLAUDE.md", "クロードエムディー", 1), WORDS[1]]), self.before)
 
     def test_voice_changes_it(self):
-        voices = SHOW.voices | {"解説": dataclasses.replace(SHOW.voices["解説"], speed=1.1)}
+        voices = SHOW.voices | {"解説": dataclasses.replace(EXPLAINER, speed=EXPLAINER.speed + 0.1)}
         self.assertNotEqual(fingerprint(EPISODE, dataclasses.replace(SHOW, voices=voices), WORDS), self.before)
+
+    def test_voice_that_does_not_speak_does_not_change_it(self):
+        """新しい声を足しても、前の回は作り直さない。"""
+        self.assertEqual(fingerprint(EPISODE, dataclasses.replace(SHOW, voices=SHOW.voices | {"司会": EXPLAINER}), WORDS), self.before)
 
 
 class MakeAudioTest(unittest.TestCase):
@@ -221,6 +229,9 @@ class WordsTest(unittest.TestCase):
                 read_words(path)
 
 
+SPOKEN = tone(0.1, 0.5)
+
+
 class SmallEngine(BaseHTTPRequestHandler):
     """音声エンジンのかわり。声は1つだけ持っていて、`gives`にある声なら足せる。"""
 
@@ -233,6 +244,11 @@ class SmallEngine(BaseHTTPRequestHandler):
             def phrase(moras, accent, pause=None):
                 return {"moras": [{"text": mora} for mora in moras], "accent": accent, "pause_mora": pause}
             self.answer({"accent_phrases": [phrase(["ア", "メ"], 1, {"text": "、"}), phrase(["ア", "メ", "ガ"], 3)], "kana": "雨、飴が"})
+        elif self.path.startswith("/synthesis"):
+            with wave.open(file := io.BytesIO(), "wb") as sound:
+                sound.setnchannels(1), sound.setsampwidth(2), sound.setframerate(RATE)
+                sound.writeframes(SPOKEN)
+            self.answer(file.getvalue())
         else:
             self.server.asked.append(next((model for model in ("voice-a", "voice-b") if f"/{model}/" in body), body))
             self.server.styles += self.server.gives.get(self.server.asked[-1], [])
@@ -241,7 +257,7 @@ class SmallEngine(BaseHTTPRequestHandler):
     def answer(self, value):
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(json.dumps(value).encode())
+        self.wfile.write(value if isinstance(value, bytes) else json.dumps(value).encode())
 
     def log_message(self, *_):
         pass
@@ -263,8 +279,21 @@ class SmallEngineTest(unittest.TestCase):
         self.assertEqual(self.server.asked, ["voice-b"])
 
     def test_voice_that_never_arrives_is_an_error(self):
-        with self.assertRaisesRegex(EngineError, LISTENER.credit):
+        with self.assertRaisesRegex(EngineError, re.escape(LISTENER.credit)):
             self.engine.prepare([dataclasses.replace(LISTENER, model="voice-a", style=9)])
+
+    def test_sentence_that_could_not_be_saved_whole_is_not_used(self):
+        """ディスクがいっぱいになったときなど。切れた文を、次に使ってはいけない。"""
+        with TemporaryDirectory() as folder:
+            engine = Engine(f"http://127.0.0.1:{self.server.server_port}", cache=Path(folder))
+            soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (1000, hard))
+            try:
+                with self.assertRaises(OSError):
+                    engine.say("雨、飴が", EXPLAINER)
+            finally:
+                resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
+            self.assertEqual(len(engine.say("雨、飴が", EXPLAINER)), len(SPOKEN))
 
     def test_reading_marks_where_the_pitch_falls(self):
         self.assertEqual(self.engine.reading("雨、飴が", EXPLAINER), "ア'メ、アメガ'")

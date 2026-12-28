@@ -34,8 +34,8 @@ class Project:
         return [episode for episode in self.episodes if not self._is_ready(episode)]
 
     def _is_ready(self, episode: Episode) -> bool:
-        audio = read_audio(self.sounds, episode.number)
-        return bool(audio) and (self.sounds / f"{episode.number:02}.mp3").exists() and audio.made_from == fingerprint(episode, self.show, self.words)
+        audio, mp3 = read_audio(self.sounds, episode.number), self.sounds / f"{episode.number:02}.mp3"
+        return bool(audio) and mp3.exists() and mp3.stat().st_size == audio.bytes and audio.made_from == fingerprint(episode, self.show, self.words)
 
 
 def check(project: Project) -> None:

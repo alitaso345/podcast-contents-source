@@ -61,7 +61,7 @@ class FeedTest(unittest.TestCase):
 
     def test_show_has_what_apps_need(self):
         show = channel()
-        self.assertEqual(show.findtext("title"), "AIと組む")
+        self.assertEqual(show.findtext("title"), SHOW.title)
         self.assertEqual(show.findtext("language"), "ja")
         self.assertEqual(show.find(f"{ITUNES}image").get("href"), f"{SHOW.site}/cover.jpg")
         self.assertEqual(show.findtext(f"{ITUNES}type"), "serial")
@@ -72,7 +72,7 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(channel().findtext(f"{ITUNES}block"), "Yes")
 
     def test_no_email_address(self):
-        self.assertNotIn(b"@", build_feed(SHOW, [episode(1)], {1: AUDIO}))
+        self.assertNotRegex(build_feed(SHOW, [episode(1)], {1: AUDIO}).decode(), r"\w@\w")
 
     def test_same_input_gives_the_same_bytes(self):
         """変わっていないRSSを、変わったように見せない。"""

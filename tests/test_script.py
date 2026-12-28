@@ -80,6 +80,10 @@ class ScriptTest(unittest.TestCase):
         self.assert_error(SCRIPT.replace("# 第1回 ", "# "), "01-tools.md:1")
         self.assert_error(SCRIPT.replace("公開: 2026-12-29", "公開: 12月29日"), "01-tools.md:3")
 
+    def test_hidden_control_character_is_an_error(self):
+        """1つ入るだけで、RSSの全体が読めなくなる。"""
+        self.assert_error(SCRIPT.replace("何の話ですか？", "何の\x08話ですか？"), "01-tools.md:13", "見えない")
+
     def test_episodes_are_sorted_by_number(self):
         self.write(SCRIPT.replace("第1回", "第2回").replace("00:01", "00:02"), "02-b.md")
         self.write(SCRIPT, "01-a.md")

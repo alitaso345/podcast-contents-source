@@ -72,7 +72,8 @@ def fingerprint(episode: Episode, show: "Show", words: list[Word]) -> str:
     spoken = [[astuple(line) for line in section.lines] for section in episode.sections]
     text = "".join(line.text for section in episode.sections for line in section.lines)
     used = sorted(astuple(word) for word in words if word.surface in text)
-    voices = {speaker: astuple(voice) for speaker, voice in show.voices.items()}
+    speakers = {line.speaker for section in episode.sections for line in section.lines}
+    voices = {speaker: astuple(voice) for speaker, voice in show.voices.items() if speaker in speakers}
     return hashlib.sha256(json.dumps([spoken, used, voices], sort_keys=True).encode()).hexdigest()[:16]
 
 
