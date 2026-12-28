@@ -1,5 +1,6 @@
 """RSSを書く。"""
 
+import math
 import tomllib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -8,18 +9,12 @@ from html import escape
 from pathlib import Path
 
 from podcast.script import Episode
+from podcast.sound import Audio
+from podcast.voice import Voice
 
 NAMESPACES = {"itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd", "atom": "http://www.w3.org/2005/Atom"}
 for prefix, address in NAMESPACES.items():
     ET.register_namespace(prefix, address)
-
-
-@dataclass(frozen=True)
-class Voice:
-    name: str
-    style: int
-    speed: float
-    volume: float
 
 
 @dataclass(frozen=True)
@@ -33,15 +28,6 @@ class Show:
     home: str
     site: str
     voices: dict[str, Voice]
-
-
-@dataclass(frozen=True)
-class Audio:
-    """できあがった1回分の音声。`chapters`は、節の始まる秒と題名。`made_from`は、何から作ったかの印。"""
-    seconds: float
-    bytes: int
-    chapters: tuple[tuple[float, str], ...]
-    made_from: str
 
 
 def read_show(path: Path) -> Show:
@@ -92,7 +78,7 @@ def build_feed(show: Show, episodes: list[Episode], audio: dict[int, Audio]) -> 
 
 
 def _description(show: Show, episode: Episode, audio: Audio) -> str:
-    chapters = "<br>".join(f"{_clock(start)} {escape(title, quote=False)}" for start, title in audio.chapters)
+    chapters = "<br>".join(f"{_clock(start)} {escape(section.title, quote=False)}" for start, section in zip(audio.starts, episode.sections, strict=True))
     sources = "<br>".join(_link(source.url, source.title) for source in episode.sources)
     voices = "、".join(f"VOICEVOX:{voice.name}" for voice in show.voices.values())
     date = f"{episode.date.year}年{episode.date.month}月{episode.date.day}日"
@@ -118,6 +104,7 @@ def _link(url: str, title: str) -> str:
 
 
 def _clock(seconds: float) -> str:
-    minutes, second = divmod(int(seconds), 60)
+    # 切り捨てると、押したときに前の節の終わりが聞こえる
+    minutes, second = divmod(math.ceil(seconds), 60)
     hours, minute = divmod(minutes, 60)
     return f"{hours}:{minute:02}:{second:02}" if hours else f"{minute}:{second:02}"

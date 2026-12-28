@@ -14,11 +14,11 @@ SHOW = read_show(Path(__file__).parent.parent / "show.toml")
 def episode(number, title="道具の話", summary="道具の選び方。\n失敗の例も。"):
     return Episode(
         number=number, title=title, date=datetime(2026, 12, 29, 0, 0, tzinfo=JAPAN) + timedelta(minutes=number), summary=summary,
-        sections=(Section("はじめに", (Line("解説", "こんにちは。"),)),),
+        sections=tuple(Section(name, (Line("解説", "こんにちは。"),)) for name in ("はじめに", "選び方", "まとめ")),
         sources=(Source("道具の本", "https://a.example/?a=1&b=2"),), path=Path(f"episodes/{number:02}-tools.md"))
 
 
-AUDIO = Audio(seconds=3725.6, bytes=29_804_800, chapters=((0.0, "はじめに"), (62.9, "選び方"), (3723.0, "まとめ")), made_from="x")
+AUDIO = Audio(seconds=3725.6, bytes=29_804_800, starts=(0.0, 61.2, 3723.0), made_from="x")
 
 
 def channel(episodes=None, show=SHOW):
@@ -43,7 +43,7 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(channel().find("item").findtext(f"{ITUNES}duration"), "3726")
 
     def test_chapters_start_each_line_with_a_time(self):
-        """この形の行を、押すとそこから聴ける目次として見せるアプリが多い。"""
+        """この形の行を、押すとそこから聴ける目次として見せるアプリが多い。前の節の終わりが聞こえないように、秒は切り上げる。"""
         self.assertIn("<p>0:00 はじめに<br>1:02 選び方<br>1:02:03 まとめ</p>", channel().find("item").findtext("description"))
 
     def test_special_characters_survive(self):
