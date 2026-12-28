@@ -1,1 +1,40 @@
-# podcast-contents-source
+# AIと組む
+
+AIを使ったエンジニアリングを、仕組みから学ぶポッドキャストです。
+AIエージェントを使って開発している人に向けて、操作の手順ではなく「なぜそうなるのか」を、解説役と聞き役の対話で話します。
+
+**RSS**: `https://alitaso345.github.io/podcast-contents-source/feed.xml`
+
+このURLを、お使いのポッドキャストアプリに貼ると聴けます。番組の画面で古い順に並べると、第1回から順に聴けます。
+原稿は [`episodes`](episodes) にあり、どの回も最後に出典へのリンクがあります。
+
+Anthropicとは関係のない、非公式の学習番組です。Anthropicが公開している講座、説明書、技術ブログをもとに、原稿はAIが書き、合成音声が読み上げています。
+内容は、各回の公開日に出典で確かめたものです。
+
+## 回を足す
+
+1. `episodes`に、`21-tools.md`のような名前で原稿を足します。書き方は、ほかの回と同じです。
+2. `main`に入れます。音声とRSSが自動で作られ、アプリに新着として届きます。
+
+話す内容を直した回は、音声も作り直されます。題名、概要、出典だけを直したときは、音声はそのままです。
+
+## 手元で動かす
+
+Python 3.12以上とffmpegが要ります。音声を作るときは、[AivisSpeech Engine](https://github.com/Aivis-Project/AivisSpeech-Engine)も動かしておきます。
+
+```sh
+python3 -m unittest              # 仕組みを確かめる
+python3 -m podcast check         # 原稿の書き方を調べる
+docker run -d -p 127.0.0.1:10101:10101 ghcr.io/aivis-project/aivisspeech-engine:cpu-latest
+python3 -m podcast read 3        # 第3回を、1文ずつどう読むか
+python3 -m podcast audio 3       # 第3回の音声を作る
+```
+
+読み間違いは、[`words.tsv`](words.tsv)に読みを書いて直します。声と番組の説明は、[`show.toml`](show.toml)にあります。
+
+## 声
+
+[AivisSpeech](https://aivis-project.com)で作っています。声のモデルは[AivisHub](https://hub.aivis-project.com)で公開されているもので、[ACML 1.0](https://github.com/Aivis-Project/ACML)の条件に従って使っています。
+
+- 解説: AivisSpeech:fumifumi
+- 聞き手: AivisSpeech:まお

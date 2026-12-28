@@ -1,0 +1,66 @@
+name: 配信
+
+# 原稿が main に入るたびに、足りない音声を作り、RSSと一緒に GitHub Pages へ置く。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 続けて入れても、1つずつ順に進める。作りかけの音声を途中で止めない。
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+env:
+  ENGINE: ghcr.io/aivis-project/aivisspeech-engine@sha256:d53bf4052ecd86e6bc26b7ce8e6836bd3a16c56d1b9ed09ef47955da367052cd
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}feed.xml
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 仕組みと原稿を確かめる
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends ffmpeg
+          python3 -m unittest
+          python3 -m podcast check
+          pending="$(python3 -m podcast pending)"
+          echo "PENDING=$pending" >> "$GITHUB_ENV"
+
+      - name: 足りない音声を作る
+        if: env.PENDING != ''
+        run: |
+          docker run -d --name engine -p 127.0.0.1:10101:10101 "$ENGINE"
+          timeout 900 sh -c 'until curl -sf http://127.0.0.1:10101/version; do sleep 3; done' || { docker logs engine; exit 1; }
+          python3 -m podcast audio
+
+      - name: 作った音声をリポジトリに残す
+        if: env.PENDING != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/audio
+          git commit -m "音声を作る: 第${PENDING// /回、第}回"
+          git pull --rebase
+          git push
+
+      - name: RSSを書く
+        run: python3 -m podcast feed
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
