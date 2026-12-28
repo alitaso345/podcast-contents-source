@@ -80,7 +80,7 @@ def build_feed(show: Show, episodes: list[Episode], audio: dict[int, Audio]) -> 
 def _description(show: Show, episode: Episode, audio: Audio) -> str:
     chapters = "<br>".join(f"{_clock(start)} {escape(section.title, quote=False)}" for start, section in zip(audio.starts, episode.sections, strict=True))
     sources = "<br>".join(_link(source.url, source.title) for source in episode.sources)
-    voices = "、".join(f"VOICEVOX:{voice.name}" for voice in show.voices.values())
+    voices = "、".join(voice.credit for voice in show.voices.values())
     date = f"{episode.date.year}年{episode.date.month}月{episode.date.day}日"
     return "".join([
         _paragraphs(episode.summary),

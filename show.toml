@@ -9,18 +9,21 @@ category = "Technology"
 # 各回を見分ける名前の頭に付ける。変えると、アプリで全部の回が別のものになるので、変えない。
 id = "ai-to-kumu"
 # 原稿の置き場所と、配信する場所
-home = "https://github.com/alitaso345/ai-to-kumu"
-site = "https://alitaso345.github.io/ai-to-kumu"
+home = "https://github.com/alitaso345/podcast-contents-source"
+site = "https://alitaso345.github.io/podcast-contents-source"
 
-# 声を変えると、すべての回の音声を作り直すことになる。
+# 声は、AivisHub (https://hub.aivis-project.com) のモデルの番号と、話し方の番号で決める。
+# 変えると、すべての回の音声を作り直すことになる。
 [voices."解説"]
-name = "青山龍星"
-style = 13
+credit = "AivisSpeech:fumifumi"
+model = "71e72188-2726-4739-9aa9-39567396fb2a"
+style = 606865152
 speed = 1.0
 volume = 1.0
 
 [voices."聞き手"]
-name = "四国めたん"
-style = 2
+credit = "AivisSpeech:まお"
+model = "a59cb814-0083-4369-8542-f51a29e72af7"
+style = 888753763
 speed = 1.0
 volume = 1.0

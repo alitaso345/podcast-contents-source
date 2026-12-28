@@ -55,7 +55,7 @@ class FeedTest(unittest.TestCase):
     def test_credits_and_sources_are_in_every_description(self):
         for item in channel().findall("item"):
             text = item.findtext("description")
-            for words in ("VOICEVOX:青山龍星", "VOICEVOX:四国めたん", "AI", "合成音声", "非公式", "2026年12月29日", "道具の本",
+            for words in (*(voice.credit for voice in SHOW.voices.values()), "AI", "合成音声", "非公式", "2026年12月29日", "道具の本",
                           f'<a href="{SHOW.home}/blob/main/{"episodes/01-tools.md" if "01" in item.findtext("guid") else "episodes/02-tools.md"}">'):
                 self.assertIn(words, text)
 

@@ -2,8 +2,10 @@ import dataclasses
 import json
 import math
 import struct
+import threading
 import unittest
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -13,6 +15,7 @@ from podcast.sound import RATE, SoundError, fingerprint, make_audio, read_audio,
 from podcast.voice import Engine, EngineError, Voice, Word, read_words
 
 SHOW = read_show(Path(__file__).parent.parent / "show.toml")
+EXPLAINER, LISTENER = SHOW.voices["解説"], SHOW.voices["聞き手"]
 EPISODE = Episode(
     number=3, title="道具の話", date=datetime(2026, 12, 29, tzinfo=JAPAN), summary="道具の選び方。",
     sections=(
@@ -29,7 +32,7 @@ class Tone:
         self.seconds, self.fails_at, self.said = seconds, fails_at, []
 
     def say(self, text: str, voice: Voice) -> bytes:
-        self.said.append((text, voice.name))
+        self.said.append((text, voice))
         if len(self.said) == self.fails_at:
             raise EngineError("止まった")
         count = int(self.seconds * RATE)
@@ -37,13 +40,17 @@ class Tone:
 
 
 def frames(mp3: bytes) -> list[bytes]:
-    """MP3のコマの見出し。64kbps、24kHzなら、1コマはちょうど192バイト。"""
-    size = 0
+    """MP3のコマの見出し。96kbps、44.1kHzの1コマは313バイトで、印のあるコマだけ1バイト長い。"""
+    place = 0
     if mp3.startswith(b"ID3"):
         for byte in mp3[6:10]:
-            size = size << 7 | byte
-        size += 10
-    return [mp3[place:place + 3] for place in range(size, len(mp3) - 191, 192)]
+            place = place << 7 | byte
+        place += 10
+    heads = []
+    while place + 4 <= len(mp3):
+        heads.append(mp3[place:place + 3])
+        place += 313 + (mp3[place + 2] >> 1 & 1)
+    return heads
 
 
 class SentencesTest(unittest.TestCase):
@@ -93,7 +100,7 @@ class MakeAudioTest(unittest.TestCase):
         engine = Tone()
         self.make(engine)
         self.assertEqual(engine.said, [
-            ("こんにちは。", "青山龍星"), ("CLAUDE.mdの話です。", "青山龍星"), ("はい。", "四国めたん"), ("道具です。", "青山龍星")])
+            ("こんにちは。", EXPLAINER), ("CLAUDE.mdの話です。", EXPLAINER), ("はい。", LISTENER), ("道具です。", EXPLAINER)])
 
     def test_result_is_saved_and_read_back(self):
         audio = self.make(Tone())
@@ -115,14 +122,14 @@ class MakeAudioTest(unittest.TestCase):
         audio = self.make(Tone())
         mp3 = (self.folder / "03.mp3").read_bytes()
         heads = frames(mp3)
-        self.assertEqual({(head[0], head[1], head[2] & 0xFC) for head in heads}, {(0xFF, 0xF3, 0x84)})
+        self.assertEqual({(head[0], head[1], head[2] & 0xFC) for head in heads}, {(0xFF, 0xFB, 0x70)})
         self.assertNotIn(b"Xing", mp3[:4096])
-        self.assertAlmostEqual(len(heads) * 576 / RATE, audio.seconds, delta=0.15)
+        self.assertAlmostEqual(len(heads) * 1152 / RATE, audio.seconds, delta=0.15)
 
     def test_credit_is_written_in_the_file(self):
         self.make(Tone())
         head = (self.folder / "03.mp3").read_bytes()[:4096]
-        self.assertTrue("VOICEVOX:青山龍星".encode("utf-16-le") in head)
+        self.assertTrue(EXPLAINER.credit.encode("utf-16-le") in head)
 
     def test_engine_failure_leaves_no_files(self):
         with self.assertRaises(EngineError):
@@ -156,24 +163,72 @@ class WordsTest(unittest.TestCase):
                 read_words(path)
 
 
-@unittest.skipUnless(Engine().is_running(), "VOICEVOXが動いていない")
-class EngineTest(unittest.TestCase):
-    VOICE = SHOW.voices["解説"]
+class SmallEngine(BaseHTTPRequestHandler):
+    """音声エンジンのかわり。声は1つだけ持っていて、`gives`にある声なら足せる。"""
 
+    def do_GET(self):
+        self.answer([{"styles": [{"id": style} for style in self.server.styles]}] if self.path.startswith("/speakers") else {})
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"] or 0)).decode()
+        if self.path.startswith("/audio_query"):
+            def phrase(moras, accent, pause=None):
+                return {"moras": [{"text": mora} for mora in moras], "accent": accent, "pause_mora": pause}
+            self.answer({"accent_phrases": [phrase(["ア", "メ"], 1, {"text": "、"}), phrase(["ア", "メ", "ガ"], 3)], "kana": "雨、飴が"})
+        else:
+            self.server.asked.append(next((model for model in ("voice-a", "voice-b") if f"/{model}/" in body), body))
+            self.server.styles += self.server.gives.get(self.server.asked[-1], [])
+            self.answer(None)
+
+    def answer(self, value):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps(value).encode())
+
+    def log_message(self, *_):
+        pass
+
+
+class SmallEngineTest(unittest.TestCase):
+    def setUp(self):
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), SmallEngine)
+        self.server.styles, self.server.gives, self.server.asked = [1], {"voice-b": [2]}, []
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.engine = Engine(f"http://127.0.0.1:{self.server.server_port}")
+
+    def test_only_missing_voices_are_fetched(self):
+        voices = [dataclasses.replace(EXPLAINER, model="voice-a", style=1), dataclasses.replace(LISTENER, model="voice-b", style=2)]
+        self.engine.prepare(voices)
+        self.engine.prepare(voices)
+        self.assertEqual(self.server.asked, ["voice-b"])
+
+    def test_voice_that_never_arrives_is_an_error(self):
+        with self.assertRaisesRegex(EngineError, LISTENER.credit):
+            self.engine.prepare([dataclasses.replace(LISTENER, model="voice-a", style=9)])
+
+    def test_reading_marks_where_the_pitch_falls(self):
+        self.assertEqual(self.engine.reading("雨、飴が", EXPLAINER), "ア'メ、アメガ'")
+
+
+@unittest.skipUnless(Engine().is_running(), "音声エンジンが動いていない")
+class EngineTest(unittest.TestCase):
     def test_learned_word_is_read_as_taught(self):
         engine = Engine()
-        engine.learn([Word("組立式テスト語", "クミタテシキテストゴ", 0)])
-        self.assertIn("クミタテ", engine.reading("組立式テスト語です。", self.VOICE))
-        engine.learn([Word("組立式テスト語", "ベツノヨミカタ", 0)])
-        self.assertIn("ベツノヨミカタ", engine.reading("組立式テスト語です。", self.VOICE))
+        for surface in ("組立式テスト語", "Zqx.md"):
+            engine.learn([Word(surface, "クミタテシキ", 0)])
+            self.assertIn("クミタテシキ", engine.reading(f"これは{surface}です。", EXPLAINER))
+            engine.learn([Word(surface, "ベツノヨミカタ", 0)])
+            self.assertIn("ベツノヨミカタ", engine.reading(f"これは{surface}です。", EXPLAINER))
 
     def test_word_the_engine_refuses_is_named(self):
         with self.assertRaisesRegex(EngineError, "だめな語"):
             Engine().learn([Word("だめな語", "ダメ", 9)])
 
     def test_faster_voice_is_shorter(self):
-        slow = Engine().say("こんにちは。", self.VOICE)
-        fast = Engine().say("こんにちは。", dataclasses.replace(self.VOICE, speed=1.5))
+        slow = Engine().say("こんにちは。", EXPLAINER)
+        fast = Engine().say("こんにちは。", dataclasses.replace(EXPLAINER, speed=1.5))
         self.assertLess(len(fast), len(slow))
 
 

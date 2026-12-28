@@ -106,10 +106,10 @@ def _silence(seconds: float) -> bytes:
 def _encode(pcm: bytes, path: Path, episode: Episode, show: "Show") -> None:
     measured = _ffmpeg(pcm, "-af", "ebur128=dualmono=true", "-f", "null", "-")
     gain = LOUDNESS - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", measured)[-1])
-    credit = "、".join(f"VOICEVOX:{voice.name}" for voice in show.voices.values())
+    credit = "、".join(voice.credit for voice in show.voices.values())
     _ffmpeg(
         pcm, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false",
-        "-c:a", "libmp3lame", "-b:a", "64k", "-ar", str(RATE), "-ac", "1",
+        "-c:a", "libmp3lame", "-b:a", "96k", "-ar", str(RATE), "-ac", "1",
         "-metadata", f"title=第{episode.number}回 {episode.title}", "-metadata", f"album={show.title}", "-metadata", f"artist={show.title}",
         "-metadata", f"track={episode.number}", "-metadata", f"comment={credit}", "-id3v2_version", "3", str(path))
 
