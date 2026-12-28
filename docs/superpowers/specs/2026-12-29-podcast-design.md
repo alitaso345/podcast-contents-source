@@ -9,7 +9,7 @@ AIエージェントを日常的に使っている開発者に向けて、操作
 
 ## 作るもの
 
-- テーマごとに区切った全20回の番組。1本9〜11分。5分を下回る回は作らない。
+- テーマごとに区切った全20回の番組。1本7〜9分。5分を下回る回は作らない。
 - 解説役と聞き役の対話。聞き役は、つまずきやすい所で質問する。
 - RSS。どのポッドキャストアプリでも、URLを貼れば聴ける。
 - 原稿を1つ足して`main`に入れると、音声とRSSが自動で作られて届く仕組み。
@@ -69,5 +69,5 @@ AIエージェントを日常的に使っている開発者に向けて、操作
 
 - Claude Academy (https://academy.claude.com/) と、Claude Codeのドキュメント (https://code.claude.com/docs/en/overview)
 - 公式の記事とガイド (https://claude.com/ja/resources)
-- 技術ブログ (https://www.anthropic.com/engineering)
+- 技術ブログ (https://claude.dev/ と https://www.anthropic.com/engineering) と、研究の報告 (https://www.anthropic.com/research)
 - 開発者向けのドキュメント (https://platform.claude.com/docs)
