@@ -15,9 +15,9 @@ site = "https://alitaso345.github.io/podcast-contents-source"
 # 声は、AivisHub (https://hub.aivis-project.com) のモデルの番号と、話し方の番号で決める。
 # 変えると、すべての回の音声を作り直すことになる。
 [voices."解説"]
-credit = "AivisSpeech:fumifumi"
-model = "71e72188-2726-4739-9aa9-39567396fb2a"
-style = 606865152
+credit = "AivisSpeech:阿井田 茂"
+model = "47e53151-a378-46f3-abee-ce13aa07feb1"
+style = 1310138977
 speed = 1.0
 volume = 1.0
 

@@ -24,11 +24,11 @@
 
 ## 毎回、はじめから
 
-解説: 土台になる事実は、一つだけです。モデルは、前のやりとりを何も覚えていません。だから道具は、1往復ごとに、会話を丸ごと送り直しています。
+解説: 土台になる事実は、一つだけです。モデルは、前のやりとりを何も覚えていません。だから、まわりの仕掛け、つまりハーネスが、1往復ごとに、会話を丸ごと送り直しています。
 
 聞き手: 一言足しただけでも、はじめから全部ですか。
 
-解説: 全部です。そして、エージェントは、ファイルを一つ読むたび、テストを1回動かすたびに、もう1往復します。だから量は、会話の長さではなくて、長さと、往復の数のかけ算で決まります。
+解説: 全部です。そして、エージェントは、ファイルを読んだり、テストを動かしたりするたびに、もう1往復します。まとめて頼めば1回で済みますが、一つずつなら、その数だけ往復します。だから量は、会話の長さではなくて、長さと、往復の数のかけ算で決まります。
 
 聞き手: 往復が2倍になったら。
 
@@ -48,7 +48,7 @@
 
 聞き手: 1文字で、ですか。
 
-解説: 実験があります。いまの状態を知らせる短い一行を、指示のいちばん前に置いた。たった25トークンの、毎回変わる一行です。会話のいちばん後ろに置いたときと比べると、費用は、およそ7倍になりました。
+解説: 小さな実験があります。不具合の報告を、AIに仕分けさせる仕事です。いまの状態を知らせる短い1行を、指示のいちばん前に置いた。たった25トークンの、毎回変わる1行です。会話のいちばん後ろに置いたときと比べると、費用は、およそ7倍になりました。
 
 聞き手: 中身は同じで、置き場所だけで7倍。
 
@@ -70,9 +70,11 @@
 
 聞き手: 気をつけて使っているのに、急に減りが早くなった、という話も聞きますが。
 
-解説: 作る側の失敗で、実際に起きています。1時間以上休んだ会話だけ、古い考えの記録を1回消して、軽くするはずでした。それが不具合で、そのあとずっと、毎回消し続けていたんです。使う人には、AIが忘れっぽくなったように見えました。そして、消すたびにしおりも外れるので、使用量まで早く減っていった、と見られています。
+解説: 作る側の失敗で、2026年の春に、実際に起きました。1時間以上休んだ会話だけ、古い考えの記録を1回消して、軽くするはずでした。それが不具合で、そのあとずっと、毎回消し続けていたんです。使う人には、AIが忘れっぽくなったように見えました。そして、消すたびにしおりも外れるので、使用量まで早く減っていった、と見られています。
 
 聞き手: 物忘れと、料金。別々の苦情に見えて、同じ一つの不具合だったんですね。
+
+解説: 2週間ほどで直っています。ですから、いま減りが早いなら、別の理由を探してください。
 
 ## 読むより、書くほうが高い
 
@@ -116,3 +118,6 @@
 - [Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)
 - [Lessons from building Claude Code: Prompt caching is everything](https://claude.dev/blog/lessons-from-building-claude-code-prompt-caching-is-everything/)
 - [An update on recent Claude Code quality reports](https://www.anthropic.com/research/april-23-postmortem)
+- [Cut the cost of tool-heavy workflows (Claude Academy)](https://academy.claude.com/courses/tool-use-with-the-messages-api/cut-the-cost-of-tool-heavy-workflows)
+- [Prompt caching (Claude Platform Docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+- [Manage costs effectively (Claude Code Docs)](https://code.claude.com/docs/en/costs)

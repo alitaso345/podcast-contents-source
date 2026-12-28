@@ -2,7 +2,7 @@
 
 公開: 2026-12-29 00:02
 
-「できました」と言われたのに、動いていない。それは嘘ではなく、エージェントの仕事の終わり方から来ています。
+「できました」と言われたのに、動いていない。それは嘘というより、エージェントの仕事の終わり方から来ています。
 
 モデルにできることと、まわりの仕掛けがしていることを分けて、どこに手を入れれば仕事がうまく終わるのかを話します。
 
@@ -48,7 +48,7 @@
 
 聞き手: 見えていない失敗があっても、本人は知らないから、そのまま終わってしまうんですね。
 
-解説: はい。Anthropicが、コードを直す試験でモデルを測ったときにも、同じことが起きています。採点に使うテストは、モデルには見えません。そのため、失敗しているのに成功したと思い込むことが、よくあったそうです。
+解説: はい。少し前のモデルの話ですが、Anthropicが、コードを直す試験で測ったときにも、同じことが起きています。採点に使うテストは、モデルには見えません。そのため、失敗しているのに成功したと思い込むことが、よくあったそうです。いまのモデルは、自分から確かめることが増えました。それでも、見えない失敗には、気づけません。
 
 ## 手ごたえが、賢くする
 
@@ -58,7 +58,7 @@
 
 聞き手: 「よく確かめて」と書くより、確かめられるものを渡したほうがいい、と。
 
-解説: しかも、その手ごたえが正しくないと困ります。エージェントを16体並べて、C言語のコンパイラを作らせた実験があります。担当した研究者は、いちばん力を入れたのは、まわりの環境づくりだったと書いています。テストや、結果の返し方です。判定が間違っていると、間違った問題を一生懸命に解いてしまうからです。
+解説: しかも、その手ごたえが正しくないと困ります。エージェントを16体並べて、C言語のコンパイラを作らせた実験があります。担当した研究者は、いちばん、力を入れたのは、まわりの環境づくりだったと書いています。テストや、結果の返し方です。判定が間違っていると、間違った問題を一生懸命に解いてしまうからです。
 
 聞き手: 時々落ちるテストなんて、最悪ですね。
 
@@ -90,23 +90,23 @@
 
 解説: Claude Code自身にも、似た話があります。昔は、やることの一覧を忘れないように、5周ごとに思い出させていました。ところがモデルが育つと、それが裏目に出た。何度も言われるせいで、一覧を途中で直さずに、そのとおりに守ろうとしてしまったんです。
 
-聞き手: 上司に毎時間「予定どおりか」と聞かれると、予定を変えにくくなる。あれですね。
+聞き手: 上司に1時間ごとに「予定どおりか」と聞かれると、予定を変えにくくなる。あれですね。
 
 解説: ハーネスの部品は、どれも、「モデルにはこれができないだろう」という見立てなんです。モデルが変われば、見立ては古くなります。Claude Codeも、新しい世代のモデルに合わせて、土台の指示を8割以上も減らしました。それでも、コードを書く試験の成績は、目に見えて落ちなかったそうです。
 
 聞き手: だとすると、何を残せばいいんでしょう。
 
-解説: 境界と、終わりの検査です。やり方の知恵は、モデルの側で育ちます。でも、どこから先が危ないかは、その仕事の持ち主しか知りません。取り消せないことの前では、人に聞かせる。終わったら、決めた検査を動かす。そこは残します。
+解説: 境界と、終わりの検査です。やり方の知恵は、モデルの側で育ちます。でも、どこから先が危ないかを、モデルが知っているとは限りません。取り消せないことの前では、人に聞かせる。終わったら、決めた検査を動かす。そこは残します。
 
 ## 人は、どこに立つか
 
-聞き手: そうなると、人はだんだん、ループの外に出ていくんでしょうか。
+聞き手: そうなると、人間はだんだん、ループの外に出ていくんでしょうか。
 
-解説: 外に出るというより、立つ場所が変わるようです。Claude Codeの使われ方を調べた結果が、面白いんですよ。使い慣れた人ほど、一手ずつ許可を出すのをやめて、任せるようになります。ここまでは、想像がつきますよね。
+解説: 外に出るというより、立つ場所が変わるようです。Claude Codeの使われ方を調べた結果が、面白いんですよ。一手ずつ許可を求めるのが、まだ最初の設定だったころの調査です。使い慣れた人ほど、許可を出すのをやめて、任せるようになっていました。ここまでは、想像がつきますよね。
 
 聞き手: はい。毎回押すのは、面倒ですし。
 
-解説: でも同時に、途中で割り込むことも、増えているんです。使いはじめたばかりの人は、100回のやり取りのうち、5回くらい。慣れた人は、9回くらいです。
+解説: でも同時に、途中で割り込むことも、増えていたんです。使いはじめたばかりの人は、100回のやり取りのうち、5回くらい。慣れた人は、9回くらいです。
 
 聞き手: 任せているのに、口も出している。門番をやめて、隣で見るようになったんですね。
 
@@ -126,7 +126,10 @@
 - [How Claude Code works (Claude Code Docs)](https://code.claude.com/docs/en/how-claude-code-works)
 - [Building effective AI agents](https://www.anthropic.com/research/building-effective-agents)
 - [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)
-- [Building a C compiler with parallel Claudes](https://www.anthropic.com/research/building-c-compiler)
+- [Building a C compiler with a team of parallel Claudes](https://www.anthropic.com/research/building-c-compiler)
 - [Claude SWE-Bench performance](https://www.anthropic.com/research/swe-bench-sonnet)
 - [How the Claude Code team thinks about verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)
 - [Measuring AI agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy)
+- [Seeing like an agent: how we design tools in Claude Code](https://claude.dev/blog/seeing-like-an-agent/)
+- [Keep Claude working toward a goal (Claude Code Docs)](https://code.claude.com/docs/en/goal)
+- [Agent Harness Design: 3 Patterns for Harnessing Claude's Intelligence](https://claude.com/resources/articles/harnessing-claudes-intelligence)

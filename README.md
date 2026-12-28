@@ -38,5 +38,5 @@ python3 -m podcast audio 3       # 第3回の音声を作る
 
 [AivisSpeech](https://aivis-project.com)で作っています。声のモデルは[AivisHub](https://hub.aivis-project.com)で公開されているもので、[ACML 1.0](https://github.com/Aivis-Project/ACML)の条件に従って使っています。
 
-- 解説: AivisSpeech:fumifumi
+- 解説: AivisSpeech:阿井田 茂
 - 聞き手: AivisSpeech:まお
