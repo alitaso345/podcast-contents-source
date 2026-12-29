@@ -124,17 +124,26 @@ class MainTest(unittest.TestCase):
 
     def hear(self, *heard):
         """聞こえた言葉は、そのまま読みとして比べる。"""
-        self.engine.reading = lambda text, voice: {"第1回です。": "ダイイッカイデス", "一つめ。": "ヒトツメ"}.get(text, text)
+        self.engine.reading = lambda text, voice: {"第1回です。": "ダイイッカイデス", "道具。": "ドオグ"}.get(text, text)
         with mock.patch("podcast.__main__.transcribe", return_value=list(heard)) as transcribe:
             result = self.run_command("hear", "1")
         return *result, transcribe
 
     def test_hear_shows_what_sounds_different(self):
+        self.write(1, "道具。")
         self.run_command("audio")
-        code, words, transcribe = self.hear((0.0, "ダイイッカイデス"), (65.2, "フタツメ"))
+        code, words, transcribe = self.hear((0.0, "第1回です。"), (65.2, "ロオム"))
         self.assertEqual(code, 0)
-        self.assertEqual(words, "第1回: 原稿と83.3%合っています\n  1:05 「ヒト」が「フタ」に聞こえます: 一つめ。\n")
+        self.assertEqual(words, "第1回: 原稿と81.8%合っています\n  1:05 「ドオグ」が「ロオム」に聞こえます: 道具。\n")
         transcribe.assert_called_once_with(self.root / "public/audio/01.mp3")
+
+    def test_hear_shows_a_number_that_sounds_almost_the_same(self):
+        """1音の違いは聞き違いとして隠すが、数は別。"""
+        self.write(1, "900行です。")
+        self.run_command("audio")
+        code, words, _ = self.hear((0.0, "第1回です。"), (3.0, "900秒です"))
+        self.assertEqual(code, 0)
+        self.assertIn("  0:03 「900行」が「900秒」に聞こえます: 900行です。\n", words)
 
     def test_hear_refuses_old_audio(self):
         """直す前の音声と比べても、意味がない。"""

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from podcast.feed import Show, build_feed, read_show
-from podcast.hear import HearError, differences, transcribe
+from podcast.hear import HearError, differences, misheard_numbers, transcribe
 from podcast.script import Episode, ScriptError, read_episodes
 from podcast.sound import MINIMUM, SoundError, fingerprint, make_audio, read_audio, sentences
 from podcast.voice import Engine, EngineError, Word, read_words
@@ -88,10 +88,11 @@ def hear(project: Project, engine: Engine, numbers: list[int]) -> None:
         script = [(sentence, engine.reading(sentence, voices[line.speaker])) for line in lines for sentence in sentences(line.text)]
         # 聞こえた言葉も同じエンジンで読みに直すと、漢字とかなの違いが消える
         voice = next(iter(voices.values()))
-        heard = [(second, engine.reading(text, voice)) for second, text in transcribe(project.sounds / f"{episode.number:02}.mp3")]
-        same, found = differences(script, heard)
+        heard = transcribe(project.sounds / f"{episode.number:02}.mp3")
+        same, found = differences(script, [(second, engine.reading(text, voice)) for second, text in heard])
+        found += misheard_numbers([sentence for sentence, _ in script], heard)
         print(f"第{episode.number}回: 原稿と{same:.1%}合っています")
-        for place in found:
+        for place in sorted(found, key=lambda place: place.second):
             print(f"  {int(place.second) // 60}:{int(place.second) % 60:02} 「{place.written}」が「{place.heard}」に聞こえます: {place.sentence}", flush=True)
 
 
