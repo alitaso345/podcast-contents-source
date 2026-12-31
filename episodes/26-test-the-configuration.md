@@ -184,15 +184,21 @@ CLAUDE.mdを1行削りました。スキルにも、フックにも、同じこ�
 
 解説: 毎日、それで試しています。別の記事では、2026年の9月の終わりごろ、試験に入れた本当の事故のうち、8割近くを、AIのレビューが見つけられるようになった、と書いています。
 
-聞き手: 8割。残りの2割は、抜けるということですよね。
+聞き手: 8割。でも、何でも指摘すれば、見つけた割合は、上がりませんか。
 
-解説: そうです。しかも、相手は過去問です。それでも、数えていなければ、8割なのか、3割なのかも、分かりません。だから、つぎの回の話になります。どこを機械に任せて、どこに人を残すか。その線は、この数字があって、初めて引けるんです。
+解説: ですから、問題がないと分かっている変更も、見せます。そこで、従ったら、かえって悪くなる指摘を、どのくらい出すかを数える。第18回の、反対側の問題です。
+
+聞き手: なるほど。それでも、残りの2割は、抜けるということですよね。
+
+解説: そうです。しかも、相手は過去問です。でも、数えていなければ、8割なのか、3割なのかも、分かりません。だから、つぎの回の話になります。どこを機械に任せて、どこに人を残すか。その線は、この数字があって、初めて引けるんです。
 
 聞き手: では、テストの段階で見る数字は。
 
 解説: 先に動くほうは、AIの変更が、CIに一度で通る割合。それから、事故が起きてから、問題が一問増えるまでの日数です。あとから分かるほうは、くり返しの失敗を、CIで止めた数と、本番で見つかった数。この二つを、ならべて見ます。
 
 聞き手: 事故から、一問増えるまでの日数。これは、うちでは、無限大です。
+
+解説: まず見るなら、それ一つで、いいと思います。無限大が、30日になるだけで、試験は育ちはじめますから。
 
 ## きょうの持ち帰り
 
@@ -219,6 +225,7 @@ CLAUDE.mdを1行削りました。スキルにも、フックにも、同じこ�
 - [The AI-Native SDLC Playbook (PDF)](https://assets.claude.com/5f640b0ae71b855ddd9989d43952da707f62866f.pdf)
 - [Give Claude a feedback loop (Claude Academy)](https://academy.claude.com/courses/ai-native-sdlc-playbook/give-claude-a-feedback-loop)
 - [Continuous evals in CI (Claude Academy)](https://academy.claude.com/courses/ai-native-sdlc-playbook/continuous-evals-in-ci)
+- [Run Claude Code programmatically (Claude Code Docs)](https://code.claude.com/docs/en/headless)
 - [The path to an AI-native SDLC: where and how to start](https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start)
 - [How the Claude Code team does code review](https://claude.dev/blog/solving-code-review-at-anthropic/)
 - [Our PRs doubled every 45 days. Here's how code review kept up.](https://claude.dev/blog/our-prs-doubled-every-45-days/)
