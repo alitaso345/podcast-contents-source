@@ -3,7 +3,7 @@
 import re
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date as Day, datetime, timedelta, timezone
 from pathlib import Path
 
 JAPAN = timezone(timedelta(hours=9))
@@ -40,6 +40,8 @@ class Episode:
     sections: tuple[Section, ...]
     sources: tuple[Source, ...]
     path: Path
+    # 出典で確かめた日。公開の日をずらしても、概要に本当の日を出すため
+    checked: Day | None = None
 
 
 def read_episodes(folder: Path, speakers: Collection[str]) -> list[Episode]:
@@ -74,6 +76,13 @@ def read_episode(path: Path, speakers: Collection[str]) -> Episode:
         date = datetime.strptime(date_line, "公開: %Y-%m-%d %H:%M").replace(tzinfo=JAPAN)
     except ValueError:
         raise error(date_at, "「公開: 2026-12-29 00:01」の形にしてください") from None
+    checked = date.date()
+    if rest and rest[0][1].startswith("確認: "):
+        checked_at, checked_line = rest.pop(0)
+        try:
+            checked = datetime.strptime(checked_line, "確認: %Y-%m-%d").date()
+        except ValueError:
+            raise error(checked_at, "「確認: 2026-12-29」の形にしてください") from None
 
     summary: list[str] = []
     sections: list[tuple[int, str, list[Line]]] = []
@@ -104,4 +113,4 @@ def read_episode(path: Path, speakers: Collection[str]) -> Episode:
             raise error(number, f"「{name}」に、話すことがありません")
     return Episode(
         number=int(title[1]), title=title[2], date=date, summary="\n".join(summary),
-        sections=tuple(Section(name, tuple(lines)) for _, name, lines in spoken), sources=tuple(sources), path=path)
+        sections=tuple(Section(name, tuple(lines)) for _, name, lines in spoken), sources=tuple(sources), path=path, checked=checked)

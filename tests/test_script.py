@@ -76,6 +76,13 @@ class ScriptTest(unittest.TestCase):
     def test_section_without_lines_is_an_error(self):
         self.assert_error(SCRIPT.replace("解説: 道具の話です。\n", ""), "道具")
 
+    def test_checked_day_can_differ_from_the_published_day(self):
+        published = "公開: 2026-12-29 00:01"
+        script = SCRIPT.replace(published, published.replace("2026-12-29", "2026-06-18") + "\n\n確認: 2026-12-29")
+        self.assertEqual(read_episode(self.write(script), SPEAKERS).checked.isoformat(), "2026-12-29")
+        self.assertEqual(read_episode(self.write(SCRIPT), SPEAKERS).checked.isoformat(), "2026-12-29")
+        self.assert_error(script.replace("確認: 2026-12-29", "確認: きのう"), "01-tools.md:5")
+
     def test_broken_heading_or_date_is_an_error(self):
         self.assert_error(SCRIPT.replace("# 第1回 ", "# "), "01-tools.md:1")
         self.assert_error(SCRIPT.replace("公開: 2026-12-29", "公開: 12月29日"), "01-tools.md:3")
